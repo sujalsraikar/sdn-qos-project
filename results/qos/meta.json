@@ -1,0 +1,10 @@
+{
+  "label": "qos",
+  "t0": 1796108865.7649665,
+  "bulk_t0": 1796108880.765308,
+  "hidden_ports": false,
+  "duration": 60,
+  "bulk_start": 15,
+  "bulk_end": 45,
+  "bottleneck_bps": 10000000
+}
