@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101512">
+    <meta name="description" content="An interactive demonstration of an adaptive QoS-aware SDN controller built with Mininet, Open vSwitch, and Ryu.">
+    <title>Flowstate — Adaptive SDN QoS Lab</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="Flowstate home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>FLOWSTATE <span class="brand-light">/ SDN LAB</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#lab">Interactive lab</a>
+        <a href="#topology">Topology</a>
+        <a href="#controller">Controller</a>
+        <a href="#performance">Recorded stats</a>
+        <a href="#method">Method</a>
+      </nav>
+      <a class="header-link" href="#lab">Open live simulator <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main id="main">
+      <section class="hero page-width" id="top">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="status-dot"></span> MEASURED EXPERIMENTS <span class="eyebrow-divider">/</span> OPENFLOW 1.3</div>
+          <h1>Keep real-time traffic<br><span>in the fast lane.</span></h1>
+          <p class="hero-lede">An adaptive SDN controller that recognizes VoIP, video, and bulk traffic, then protects latency when the network gets busy.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#lab">Open the live simulator <span aria-hidden="true">↓</span></a>
+            <a class="button button-quiet" href="#performance">See measured results <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="hero-caption">Interactive browser simulation · Recorded Mininet measurements included</p>
+        </div>
+        <div class="hero-visual" aria-label="Traffic flows through a QoS-aware software-defined network">
+          <div class="visual-orbit orbit-one"></div>
+          <div class="visual-orbit orbit-two"></div>
+          <div class="visual-grid"></div>
+          <div class="visual-core"><span class="core-cross">✳</span><strong>SDN</strong><small>CONTROL PLANE</small></div>
+          <span class="visual-node node-a">VOICE</span>
+          <span class="visual-node node-b">VIDEO</span>
+          <span class="visual-node node-c">BULK</span>
+          <span class="visual-path path-a"></span>
+          <span class="visual-path path-b"></span>
+          <span class="visual-path path-c"></span>
+          <span class="visual-label">CLASSIFY <b>→</b> PRIORITIZE <b>→</b> MEASURE</span>
+        </div>
+        <div class="hero-footnote"><span>01 — 03</span><span>ADAPTIVE TRAFFIC MANAGEMENT</span><span>LINUX · MININET · OVS · RYU</span></div>
+      </section>
+
+      <section class="lab-section" id="lab">
+        <div class="page-width">
+          <div class="lab-intro">
+            <div><span class="section-kicker">INTERACTIVE TESTBED / SIMULATION MODE</span><h2>Change the traffic.<br><span>Watch the network respond.</span></h2></div>
+            <p>Tune the traffic profile or controller policy. The animated topology, congestion state, charts, and counters respond immediately using a lightweight browser-side model calibrated to the measured runs.</p>
+          </div>
+          <div class="lab-topbar">
+            <div class="simulation-indicator"><span class="pulse-dot"></span><strong id="sim-status-label">SIMULATION RUNNING</strong><span>NOT CONNECTED TO MININET</span></div>
+            <div class="simulation-clock">VIRTUAL TIME <strong id="sim-clock">T+00:00</strong></div>
+          </div>
+          <div class="lab-tabs" role="tablist" aria-label="Interactive testbed sections">
+            <button type="button" class="lab-tab is-active" id="tab-config" role="tab" aria-selected="true" aria-controls="panel-config" data-lab-tab="config"><span>01</span> Configure SDN</button>
+            <button type="button" class="lab-tab" id="tab-monitor" role="tab" aria-selected="false" aria-controls="panel-monitor" tabindex="-1" data-lab-tab="monitor"><span>02</span> Live monitor</button>
+            <button type="button" class="lab-tab" id="tab-stats" role="tab" aria-selected="false" aria-controls="panel-stats" tabindex="-1" data-lab-tab="stats"><span>03</span> Live statistics</button>
+          </div>
+
+          <section class="lab-panel" id="panel-config" role="tabpanel" aria-labelledby="tab-config" data-lab-panel="config">
+            <div class="lab-panel-heading"><div><span class="chart-kicker">TRAFFIC + POLICY CONTROLS</span><h3>Shape the experiment</h3></div><button type="button" class="reset-button" id="reset-simulation">Reset demo ↺</button></div>
+            <div class="config-grid">
+              <article class="config-card">
+                <div class="config-card-title"><span class="config-icon traffic-icon">↗</span><div><h4>Traffic inputs</h4><p>Change offered load; the testbed recalculates on every adjustment.</p></div></div>
+                <label class="range-control" for="voice-pps">
+                  <span><span>VoIP packet rate</span><output id="voice-pps-value" for="voice-pps">50 pps</output></span>
+                  <input id="voice-pps" type="range" min="20" max="120" step="5" value="50">
+                  <small>160-byte UDP packets · 20–120 packets/s</small>
+                </label>
+                <label class="range-control" for="video-rate">
+                  <span><span>Video offered rate</span><output id="video-rate-value" for="video-rate">2.0 Mbps</output></span>
+                  <input id="video-rate" type="range" min="0" max="6" step="0.1" value="2">
+                  <small>1200-byte UDP packets · adjustable bitrate</small>
+                </label>
+                <label class="range-control" for="bulk-rate">
+                  <span><span>Bulk TCP offered load</span><output id="bulk-rate-value" for="bulk-rate">10.0 Mbps</output></span>
+                  <input id="bulk-rate" type="range" min="0" max="12" step="0.5" value="10">
+                  <small>Competes for the shared 10 Mbps bottleneck</small>
+                </label>
+              </article>
+              <article class="config-card">
+                <div class="config-card-title"><span class="config-icon policy-icon">⌘</span><div><h4>Controller policy</h4><p>Explore how the SDN policy changes queueing behavior.</p></div></div>
+                <label class="policy-toggle" for="qos-enabled">
+                  <span><strong>Adaptive QoS enforcement</strong><small>Classify flows and prioritize queues during congestion</small></span>
+                  <input id="qos-enabled" type="checkbox" checked>
+                  <span class="switch-ui" aria-hidden="true"></span>
+                </label>
+                <label class="range-control" for="congestion-threshold">
+                  <span><span>Congestion trigger</span><output id="threshold-value" for="congestion-threshold">80%</output></span>
+                  <input id="congestion-threshold" type="range" min="50" max="95" step="5" value="80">
+                  <small>Congestion is declared at or above this link utilization.</small>
+                </label>
+                <label class="range-control" for="voip-guarantee">
+                  <span><span>VoIP queue minimum rate</span><output id="voip-guarantee-value" for="voip-guarantee">1.0 Mbps</output></span>
+                  <input id="voip-guarantee" type="range" min="0.5" max="1.5" step="0.1" value="1">
+                  <small>Queue 1 guarantee; capped so all four minimum rates stay within 10 Mbps.</small>
+                </label>
+                <div class="policy-readout"><span>QUEUE MAP</span><strong>VoIP → 1 <i>·</i> Video → 2 <i>·</i> Bulk → 3</strong></div>
+              </article>
+            </div>
+            <div class="config-feedback"><span class="pulse-dot"></span><span id="config-feedback">Settings applied instantly to the browser simulation.</span><button type="button" class="text-button" data-open-tab="monitor">View live network →</button></div>
+          </section>
+
+          <section class="lab-panel" id="panel-monitor" role="tabpanel" aria-labelledby="tab-monitor" data-lab-panel="monitor" hidden>
+            <div class="lab-panel-heading"><div><span class="chart-kicker">PACKET FLOW / EMULATED VIEW</span><h3>Live network monitor</h3></div><div class="monitor-actions"><span class="monitor-state" id="monitor-state"><i></i> NORMAL</span><button type="button" class="reset-button" id="pause-simulation">Pause simulation Ⅱ</button></div></div>
+            <div class="monitor-layout">
+              <article class="monitor-card">
+                <div class="monitor-topline"><span>MININET FABRIC · 6 HOSTS / 3 SWITCHES</span><span>LINK UTILIZATION <strong id="monitor-util">—</strong></span></div>
+                <div class="monitor-svg-wrap">
+                  <svg class="monitor-svg" id="monitor-topology" viewBox="0 0 1000 310" role="img" aria-labelledby="monitor-title monitor-desc">
+                    <title id="monitor-title">Animated network traffic simulation</title>
+                    <desc id="monitor-desc">Simulated voice, video, and bulk packets animate from source hosts through three Open vSwitches across the bottleneck to destination hosts.</desc>
+                    <path class="monitor-flow flow-voice" id="flow-voice" d="M115 48 C215 48 235 140 300 150 H700 C770 150 785 48 885 48"/>
+                    <path class="monitor-flow flow-video" id="flow-video" d="M115 150 H885"/>
+                    <path class="monitor-flow flow-bulk" id="flow-bulk" d="M115 252 C215 252 235 160 300 150 H700 C770 150 785 252 885 252"/>
+                    <path class="monitor-bottleneck" d="M535 150 H630"/>
+                    <g class="monitor-host voice-host" transform="translate(20 27)"><rect width="95" height="42" rx="6"/><text x="47" y="19">h1 · VOIP</text><text x="47" y="33" class="host-secondary">SOURCE</text></g>
+                    <g class="monitor-host video-host" transform="translate(20 129)"><rect width="95" height="42" rx="6"/><text x="47" y="19">h2 · VIDEO</text><text x="47" y="33" class="host-secondary">SOURCE</text></g>
+                    <g class="monitor-host bulk-host" transform="translate(20 231)"><rect width="95" height="42" rx="6"/><text x="47" y="19">h3 · BULK</text><text x="47" y="33" class="host-secondary">SOURCE</text></g>
+                    <g class="monitor-switch" transform="translate(300 125)"><rect width="70" height="50" rx="8"/><text x="35" y="23">s1</text><text x="35" y="38" class="switch-secondary">ACCESS</text></g>
+                    <g class="monitor-switch monitor-switch-focus" transform="translate(465 125)"><rect width="70" height="50" rx="8"/><text x="35" y="23">s2</text><text x="35" y="38" class="switch-secondary">CLASSIFY</text></g>
+                    <g class="monitor-switch" transform="translate(630 125)"><rect width="70" height="50" rx="8"/><text x="35" y="23">s3</text><text x="35" y="38" class="switch-secondary">ACCESS</text></g>
+                    <g class="monitor-host voice-host" transform="translate(885 27)"><rect width="95" height="42" rx="6"/><text x="47" y="19">h4 · VOIP</text><text x="47" y="33" class="host-secondary">RECEIVER</text></g>
+                    <g class="monitor-host video-host" transform="translate(885 129)"><rect width="95" height="42" rx="6"/><text x="47" y="19">h5 · VIDEO</text><text x="47" y="33" class="host-secondary">RECEIVER</text></g>
+                    <g class="monitor-host bulk-host" transform="translate(885 231)"><rect width="95" height="42" rx="6"/><text x="47" y="19">h6 · BULK</text><text x="47" y="33" class="host-secondary">IPERF SERVER</text></g>
+                    <g class="monitor-bottleneck-label"><rect x="540" y="107" width="85" height="24" rx="4"/><text x="582" y="123">10 Mbps</text></g>
+                    <g class="monitor-queue-label"><rect x="545" y="169" width="19" height="15" rx="3"/><rect x="568" y="169" width="19" height="15" rx="3"/><rect x="591" y="169" width="19" height="15" rx="3"/><rect x="614" y="169" width="19" height="15" rx="3"/><text x="554" y="180">0</text><text x="577" y="180">1</text><text x="600" y="180">2</text><text x="623" y="180">3</text></g>
+                    <g class="monitor-controller"><path d="M500 226V180" stroke-dasharray="4 4"/><rect x="429" y="226" width="142" height="35" rx="6"/><text x="500" y="247">RYU CONTROLLER</text></g>
+                    <circle class="packet-pulse packet-voice" r="4"><animateMotion dur="2.4s" repeatCount="indefinite" path="M115 48 C215 48 235 140 300 150 H700 C770 150 785 48 885 48"/></circle>
+                    <circle class="packet-pulse packet-video" r="4"><animateMotion dur="1.8s" repeatCount="indefinite" path="M115 150 H885"/></circle>
+                    <circle class="packet-pulse packet-bulk" r="4"><animateMotion dur="1.2s" repeatCount="indefinite" path="M115 252 C215 252 235 160 300 150 H700 C770 150 785 252 885 252"/></circle>
+                  </svg>
+                </div>
+                <div class="monitor-legend"><span><i class="legend-dot voice"></i> VoIP <b id="monitor-voice-rate">—</b></span><span><i class="legend-dot video"></i> Video <b id="monitor-video-rate">—</b></span><span><i class="legend-dot bulk"></i> Bulk <b id="monitor-bulk-rate">—</b></span></div>
+              </article>
+              <aside class="monitor-side">
+                <article class="monitor-card queue-monitor">
+                  <div class="monitor-topline"><span>QUEUE ACTIVITY</span><span id="monitor-policy">QOS ACTIVE</span></div>
+                  <div class="queue-activity">
+                    <div class="queue-activity-row"><span><i class="legend-dot voice"></i>Q1 · VOIP</span><strong id="queue-voice-value">—</strong><div><i id="queue-voice-bar"></i></div></div>
+                    <div class="queue-activity-row"><span><i class="legend-dot video"></i>Q2 · VIDEO</span><strong id="queue-video-value">—</strong><div><i id="queue-video-bar"></i></div></div>
+                    <div class="queue-activity-row"><span><i class="legend-dot bulk"></i>Q3 · BULK</span><strong id="queue-bulk-value">—</strong><div><i id="queue-bulk-bar"></i></div></div>
+                    <div class="queue-activity-row"><span><i class="legend-dot unknown"></i>Q0 · BEST EFFORT</span><strong id="queue-default-value">—</strong><div><i id="queue-default-bar"></i></div></div>
+                  </div>
+                </article>
+                <article class="monitor-card live-events-card">
+                  <div class="monitor-topline"><span>SIMULATED EVENTS</span><span>LAST 5</span></div>
+                  <div id="sim-event-log" class="sim-event-log"></div>
+                </article>
+              </aside>
+            </div>
+            <p class="simulation-disclaimer">Animated packets and queue activity are generated by the browser simulation. The real Mininet runs remain available in Recorded stats below.</p>
+          </section>
+
+          <section class="lab-panel" id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" data-lab-panel="stats" hidden>
+            <div class="lab-panel-heading"><div><span class="chart-kicker">ROLLING 60-SECOND WINDOW / 1S SAMPLES</span><h3>Live performance statistics</h3></div><span class="rolling-label"><i></i> STREAMING <strong id="stats-live-sample">T+00:00</strong></span></div>
+            <div class="live-kpi-grid">
+              <article class="live-kpi"><span>BOTTLENECK UTILIZATION</span><strong id="stat-util">—</strong><small id="stat-util-detail">10 Mbps shared link</small></article>
+              <article class="live-kpi"><span>VOIP ONE-WAY DELAY</span><strong id="stat-voip-delay">—</strong><small id="stat-voip-class">Queue 1 · Voice</small></article>
+              <article class="live-kpi"><span>VIDEO ONE-WAY DELAY</span><strong id="stat-video-delay">—</strong><small id="stat-video-class">Queue 2 · Video</small></article>
+              <article class="live-kpi"><span>EST. BULK THROUGHPUT</span><strong id="stat-bulk-rate">—</strong><small id="stat-link-state">Available capacity</small></article>
+            </div>
+            <div class="live-chart-grid">
+              <article class="chart-card live-chart-card">
+                <div class="chart-heading"><div><span class="chart-kicker">LATENCY / LIVE 1S SAMPLES</span><h3>Latency response</h3></div><label class="chart-unit chart-flow-select">FLOW <select id="live-flow-select"><option value="voip">VoIP</option><option value="video">Video</option></select></label></div>
+                <div class="live-chart-legend"><span><i class="baseline-line"></i>Baseline model</span><span><i class="active-line"></i>Current policy</span></div>
+                <svg id="live-latency-chart" viewBox="0 0 720 245" role="img" aria-label="Live simulated one-way latency for baseline and current policy"></svg>
+                <p class="live-chart-caption">Latest sample advances every second; traffic and policy changes update the current point immediately. Model calibrated against saved Mininet measurements.</p>
+              </article>
+              <article class="chart-card live-chart-card">
+                <div class="chart-heading"><div><span class="chart-kicker">TRAFFIC RATE / LIVE 1S SAMPLES</span><h3>Traffic on the bottleneck</h3></div><span class="chart-unit">MBPS</span></div>
+                <div class="live-chart-legend"><span><i class="voice-line"></i>VoIP</span><span><i class="video-line"></i>Video</span><span><i class="bulk-line"></i>Bulk output</span><span><i class="bulk-offered-line"></i>Bulk offered</span></div>
+                <svg id="live-throughput-chart" viewBox="0 0 720 245" role="img" aria-label="Live simulated traffic rates and bottleneck capacity"></svg>
+                <p class="live-chart-caption">Solid lines show estimated delivered rates; dashed shows bulk offered load. The dotted line marks 10 Mbps capacity.</p>
+              </article>
+            </div>
+            <div class="live-stat-footer"><span>SIMULATION CLOCK <strong id="stats-clock">T+00:00</strong></span><span>POLICY <strong id="stats-policy">ADAPTIVE QOS</strong></span><span>DATA SOURCE <strong>BROWSER MODEL + MEASURED BASELINE</strong></span></div>
+          </section>
+          <div class="lab-disclaimer"><span>DEMO MODE</span><p>These controls change the browser simulation only. They do not update config.py, start privileged processes, or alter the real Mininet/OVS network.</p><a href="#performance">View actual experiment results ↓</a></div>
+        </div>
+      </section>
+
+      <section class="signal-strip" aria-label="Key QoS result">
+        <div class="page-width signal-inner">
+          <div class="signal-intro"><span class="section-kicker">THE RESULT</span><strong>Less delay.<br>Same shared link.</strong></div>
+          <div class="signal-stat"><span>VOIP AVG. DELAY <small>during bulk transfer</small></span><strong><b id="baseline-voip">—</b><i>→</i><em id="qos-voip">—</em></strong><small class="stat-foot">BASELINE <span></span> QOS · milliseconds</small></div>
+          <div class="signal-stat"><span>VIDEO AVG. DELAY <small>during bulk transfer</small></span><strong><b id="baseline-video">—</b><i>→</i><em id="qos-video">—</em></strong><small class="stat-foot">BASELINE <span></span> QOS · milliseconds</small></div>
+          <div class="signal-throughput"><span>BOTTLENECK</span><strong>10 <small>Mbps</small></strong><span>ONE SHARED LINK</span></div>
+        </div>
+      </section>
+
+      <section class="section page-width" id="topology">
+        <div class="section-heading">
+          <div><span class="section-kicker">01 / NETWORK DESIGN</span><h2>One bottleneck.<br><span>Three kinds of traffic.</span></h2></div>
+          <p>Six hosts cross a three-switch Open vSwitch fabric. A 10 Mbps link between s2 and s3 is the intentional choke point where the controller’s queue policy matters.</p>
+        </div>
+        <div class="topology-card">
+          <div class="topology-topline"><span><span class="status-dot"></span> EMULATED TOPOLOGY</span><span>OPENFLOW 1.3 <b>·</b> REMOTE CONTROLLER :6653</span></div>
+          <div class="topology-scroll">
+            <svg class="topology-svg" viewBox="0 0 1040 385" role="img" aria-labelledby="topology-title topology-desc">
+              <title id="topology-title">Adaptive QoS Mininet topology</title>
+              <desc id="topology-desc">VoIP, video, and bulk source hosts connect through switches s1, s2, and s3 to their respective receiver hosts. The s2 to s3 link is the 10 megabit bottleneck. A Ryu controller manages the switches.</desc>
+              <defs>
+                <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#52635a"/></marker>
+                <marker id="arrow-lime" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#c8f169"/></marker>
+              </defs>
+              <g class="links">
+                <path d="M130 88 C185 88 190 156 252 174"/>
+                <path d="M130 174 H252"/>
+                <path d="M130 260 C185 260 190 192 252 174"/>
+                <path d="M336 174 H434"/>
+                <path class="bottleneck-link" d="M506 174 H616"/>
+                <path d="M688 174 C752 174 760 88 820 88"/>
+                <path d="M688 174 H820"/>
+                <path d="M688 174 C752 174 760 260 820 260"/>
+                <path class="control-link" d="M510 320 V232"/>
+                <path class="control-link" d="M470 320 C420 278 360 245 310 215"/>
+                <path class="control-link" d="M550 320 C610 278 660 245 666 215"/>
+              </g>
+              <g class="host host-voice" transform="translate(30 60)"><rect width="100" height="56" rx="8"/><text x="50" y="24" text-anchor="middle" class="host-name">h1</text><text x="50" y="42" text-anchor="middle" class="host-kind">VoIP sender</text></g>
+              <g class="host host-video" transform="translate(30 146)"><rect width="100" height="56" rx="8"/><text x="50" y="24" text-anchor="middle" class="host-name">h2</text><text x="50" y="42" text-anchor="middle" class="host-kind">Video sender</text></g>
+              <g class="host host-bulk" transform="translate(30 232)"><rect width="100" height="56" rx="8"/><text x="50" y="24" text-anchor="middle" class="host-name">h3</text><text x="50" y="42" text-anchor="middle" class="host-kind">Bulk sender</text></g>
+              <g class="switch" transform="translate(252 138)"><rect width="84" height="72" rx="12"/><text x="42" y="33" text-anchor="middle" class="switch-name">s1</text><text x="42" y="52" text-anchor="middle" class="switch-role">ACCESS</text></g>
+              <g class="switch switch-focus" transform="translate(434 138)"><rect width="72" height="72" rx="12"/><text x="36" y="33" text-anchor="middle" class="switch-name">s2</text><text x="36" y="52" text-anchor="middle" class="switch-role">CLASSIFY</text></g>
+              <g class="switch" transform="translate(616 138)"><rect width="72" height="72" rx="12"/><text x="36" y="33" text-anchor="middle" class="switch-name">s3</text><text x="36" y="52" text-anchor="middle" class="switch-role">ACCESS</text></g>
+              <g class="host host-voice" transform="translate(820 60)"><rect width="150" height="56" rx="8"/><text x="75" y="24" text-anchor="middle" class="host-name">h4</text><text x="75" y="42" text-anchor="middle" class="host-kind">VoIP receiver</text></g>
+              <g class="host host-video" transform="translate(820 146)"><rect width="150" height="56" rx="8"/><text x="75" y="24" text-anchor="middle" class="host-name">h5</text><text x="75" y="42" text-anchor="middle" class="host-kind">Video receiver</text></g>
+              <g class="host host-bulk" transform="translate(820 232)"><rect width="150" height="56" rx="8"/><text x="75" y="24" text-anchor="middle" class="host-name">h6</text><text x="75" y="42" text-anchor="middle" class="host-kind">iperf3 server</text></g>
+              <g class="link-note" transform="translate(510 118)"><rect width="104" height="40" rx="7"/><text x="52" y="17" text-anchor="middle">10 Mbps</text><text x="52" y="31" text-anchor="middle">HTB QUEUES</text></g>
+              <g class="queue-tags" transform="translate(515 194)"><rect width="22" height="15" rx="3"/><rect x="26" width="22" height="15" rx="3"/><rect x="52" width="22" height="15" rx="3"/><rect x="78" width="22" height="15" rx="3"/><text x="11" y="11" text-anchor="middle">0</text><text x="37" y="11" text-anchor="middle">1</text><text x="63" y="11" text-anchor="middle">2</text><text x="89" y="11" text-anchor="middle">3</text></g>
+              <g class="controller-box" transform="translate(423 320)"><rect width="174" height="48" rx="8"/><circle cx="23" cy="24" r="5"/><text x="40" y="21">RYU CONTROLLER</text><text x="40" y="35" class="controller-sub">LEARN · CLASSIFY · ENFORCE</text></g>
+              <text class="diagram-caption" x="30" y="338">SOURCES</text>
+              <text class="diagram-caption" x="820" y="338">DESTINATIONS</text>
+            </svg>
+          </div>
+          <div class="topology-legend"><span><i class="legend-dot voice"></i> VoIP · UDP / 160 B / 20 ms</span><span><i class="legend-dot video"></i> Video · UDP / 1200 B / 4.8 ms</span><span><i class="legend-dot bulk"></i> Bulk · TCP / iperf3</span><span class="legend-controller"><i></i> Ryu control channel</span></div>
+        </div>
+        <div class="queue-grid" aria-label="Queue guarantees and priorities">
+          <div class="queue-card queue-q1"><span>QUEUE 01 <i>PRIORITY 1</i></span><strong>VoIP</strong><small>1 Mbps guaranteed</small></div>
+          <div class="queue-card queue-q2"><span>QUEUE 02 <i>PRIORITY 2</i></span><strong>Video</strong><small>3 Mbps guaranteed</small></div>
+          <div class="queue-card queue-q3"><span>QUEUE 03 <i>PRIORITY 3</i></span><strong>Bulk</strong><small>5 Mbps guaranteed</small></div>
+          <div class="queue-card queue-q0"><span>QUEUE 00 <i>PRIORITY 4</i></span><strong>Unknown</strong><small>0.5 Mbps guaranteed</small></div>
+        </div>
+        <p class="micro-note">HTB minimum rates are guarantees, not hard caps. Queues may borrow unused capacity up to the link rate.</p>
+      </section>
+
+      <section class="controller-section" id="controller">
+        <div class="page-width controller-layout">
+          <div class="section-heading controller-heading">
+            <div><span class="section-kicker">02 / CONTROL LOGIC</span><h2>From packet-in<br><span>to priority queue.</span></h2></div>
+            <p>The controller learns the network, classifies flows, detects congestion from port counters, then rewrites flow actions to use the matching OVS queue.</p>
+          </div>
+          <div class="pipeline">
+            <article class="pipeline-step"><span class="step-number">01</span><div class="step-icon" aria-hidden="true">⌘</div><h3>Learn</h3><p>Layer 2 learning on s1, s2, and s3. Traffic crossing s2 toward the bottleneck gets a per-flow rule.</p><span class="step-tag">MAC → PORT</span></article>
+            <article class="pipeline-step"><span class="step-number">02</span><div class="step-icon" aria-hidden="true">◎</div><h3>Classify</h3><p>Known service ports identify flows first. Flow statistics can reclassify unknown UDP/TCP traffic.</p><span class="step-tag">PORTS + FLOW STATS</span></article>
+            <article class="pipeline-step"><span class="step-number">03</span><div class="step-icon" aria-hidden="true">⌁</div><h3>Detect</h3><p>Poll the bottleneck every second. Congestion turns on after 2 samples ≥80%; it clears after 5 samples ≤40%.</p><span class="step-tag">PORT UTILIZATION</span></article>
+            <article class="pipeline-step"><span class="step-number">04</span><div class="step-icon" aria-hidden="true">↗</div><h3>Enforce</h3><p>During congestion, rewrite each flow with set_queue: VoIP 1, video 2, bulk 3, unknown 0.</p><span class="step-tag">OPENFLOW ACTION</span></article>
+          </div>
+          <div class="mode-note"><div class="mode-label"><span class="mode-pill">BASELINE</span><span>VS.</span><span class="mode-pill mode-pill-active">ADAPTIVE QOS</span></div><p>Baseline keeps the learning switch and logs congestion. QoS mode enables classification and queue enforcement. Both runs use the same topology, traffic profile, and bottleneck.</p></div>
+        </div>
+      </section>
+
+      <section class="section page-width performance-section" id="performance">
+        <div class="section-heading">
+          <div><span class="section-kicker">03 / EXPERIMENT RESULTS</span><h2>See what changes<br><span>under load.</span></h2></div>
+          <p>Measured on the same emulated 10 Mbps link. Select a traffic class and time window to explore the actual packet-delay samples collected during each run.</p>
+        </div>
+        <div class="performance-toolbar">
+          <div class="control-group" role="group" aria-label="Select runs to compare">
+            <button class="filter-button is-active" data-run="all" aria-pressed="true">Compare both</button>
+            <button class="filter-button" data-run="baseline" aria-pressed="false">Baseline</button>
+            <button class="filter-button" data-run="qos" aria-pressed="false">Adaptive QoS</button>
+          </div>
+          <div class="control-group" role="group" aria-label="Select traffic class">
+            <button class="flow-button is-active" data-flow="voip" aria-pressed="true">VoIP</button>
+            <button class="flow-button" data-flow="video" aria-pressed="false">Video</button>
+          </div>
+          <label class="select-label" for="window-select">TIME WINDOW
+            <select id="window-select"><option value="bulk_window">Bulk transfer · 15–45 s</option><option value="full_run">Full run · 0–60 s</option></select>
+          </label>
+        </div>
+        <div class="performance-grid">
+          <article class="chart-card latency-card">
+            <div class="chart-heading"><div><span class="chart-kicker">ONE-WAY DELAY</span><h3 id="chart-title">VoIP latency over time</h3></div><span class="chart-unit">LOG SCALE · MS</span></div>
+            <div class="chart-legend" id="chart-legend"></div>
+            <div class="chart-wrap"><svg id="latency-chart" viewBox="0 0 880 300" role="img" aria-label="Measured one-way latency over time for selected runs"></svg></div>
+            <div class="chart-foot"><span id="chart-window-note">Bulk TCP active from 15 s to 45 s</span><span>Dashed markers show measured congestion events</span></div>
+          </article>
+          <article class="chart-card score-card">
+            <div class="chart-heading"><div><span class="chart-kicker" id="metric-window-title">DURING BULK TRANSFER</span><h3>Latency &amp; delivery</h3></div><span class="chart-unit">MEASURED</span></div>
+            <div id="metric-bars" class="metric-bars"></div>
+            <div class="delivery-stat"><div><span>PACKET LOSS</span><strong id="loss-value">—</strong></div><div><span>BULK TCP</span><strong id="throughput-value">—</strong></div></div>
+            <p class="score-foot">The bulk flow retains bandwidth while real-time traffic receives lower average delay.</p>
+          </article>
+          <article class="chart-card timeline-card">
+            <div class="chart-heading"><div><span class="chart-kicker">60-SECOND RUN</span><h3>Traffic timeline</h3></div><span class="chart-unit">SECONDS</span></div>
+            <div class="timeline">
+              <div class="timeline-labels"><span>00</span><span>15</span><span>30</span><span>45</span><span>60</span></div>
+              <div class="timeline-track"><span class="timeline-voip"></span><span class="timeline-video"></span><span class="timeline-bulk"></span></div>
+              <div class="timeline-rows"><span>VoIP · 64 kbps payload</span><span>Video · 2 Mbps payload</span><span>Bulk TCP · saturation load</span></div>
+              <div class="timeline-caption"><span><i class="timeline-dot dot-voip"></i> VOIP</span><span><i class="timeline-dot dot-video"></i> VIDEO</span><span><i class="timeline-dot dot-bulk"></i> BULK WINDOW</span></div>
+            </div>
+          </article>
+          <article class="chart-card events-card">
+            <div class="chart-heading"><div><span class="chart-kicker">RYU EVENT LOG</span><h3>Controller observations</h3></div><span class="chart-unit">FROM CSV</span></div>
+            <div id="event-list" class="event-list" aria-live="polite"></div>
+            <a class="text-link" href="../results/qos/controller_events.csv">View QoS event log <span aria-hidden="true">↗</span></a>
+          </article>
+        </div>
+        <div class="data-table-wrap">
+          <div class="table-heading"><div><span class="chart-kicker">FULL METRICS · <span id="table-window-title">BULK WINDOW</span></span><h3>Run comparison</h3></div><a class="text-link" href="../results/report/summary.csv">Download summary CSV <span aria-hidden="true">↓</span></a></div>
+          <div class="table-scroll"><table><thead><tr><th>RUN</th><th>FLOW</th><th>AVG DELAY</th><th>P95 DELAY</th><th>JITTER</th><th>LOSS</th><th>BULK THROUGHPUT</th></tr></thead><tbody id="metrics-table"></tbody></table></div>
+          <p class="table-caveat"><strong>Read the tail, not just the average.</strong> QoS reduces average delay in these runs, but occasional high-delay samples remain. Results vary with host load and are emulation measurements, not hardware guarantees.</p>
+        </div>
+        <div class="data-status" id="data-status" role="status">Loading measured experiment data…</div>
+      </section>
+
+      <section class="method-section" id="method">
+        <div class="page-width method-layout">
+          <div><span class="section-kicker">REPRODUCIBILITY</span><h2>One experiment.<br><span>Two policies.</span></h2><p>Persistent VoIP and video traffic run for 60 seconds. A bulk TCP transfer saturates the link from t=15 to t=45. Compare baseline and QoS while keeping the workload fixed.</p></div>
+          <div class="method-details">
+            <div><span>ENVIRONMENT</span><strong>Mininet · Open vSwitch · Ryu</strong></div>
+            <div><span>SWITCH PROTOCOL</span><strong>OpenFlow 1.3</strong></div>
+            <div><span>BOTTLENECK</span><strong>10 Mbps · HTB queues on s2</strong></div>
+            <div><span>MEASUREMENTS</span><strong>UDP one-way delay · TCP throughput</strong></div>
+          </div>
+        </div>
+        <div class="page-width source-map">
+          <span class="section-kicker">PROJECT SOURCE</span>
+          <a href="../config.py"><span>01</span> Tunables <b>config.py</b><i>↗</i></a>
+          <a href="../controller/qos_controller.py"><span>02</span> Ryu controller <b>qos_controller.py</b><i>↗</i></a>
+          <a href="../emulation/topology.py"><span>03</span> Mininet topology <b>topology.py</b><i>↗</i></a>
+          <a href="../emulation/run_experiment.py"><span>04</span> Experiment runner <b>run_experiment.py</b><i>↗</i></a>
+          <a href="../analysis/analyze.py"><span>05</span> Analysis <b>analyze.py</b><i>↗</i></a>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer page-width"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>FLOWSTATE <span class="brand-light">/ SDN LAB</span></span></a><span>ADAPTIVE QOS-AWARE SDN CONTROLLER</span><a href="#top">BACK TO TOP ↑</a></footer>
+  </body>
+</html>
