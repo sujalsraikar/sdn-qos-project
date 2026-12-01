@@ -54,6 +54,9 @@ python3 -m http.server 8000
 ```
 Open [http://localhost:8000/website/](http://localhost:8000/website/). The Interactive testbed has three views: configure traffic/controller settings, watch an animated network monitor, and inspect live simulated stats. The stats charts roll over a 60-second sample window, add a point every second, and update immediately when traffic or policy controls change. Controls affect a browser-side model only; they do not reconfigure OVS, start Mininet, or change project files. The Recorded stats section loads CSV/JSON outputs from completed runs; finish both experiments and analysis to populate it. Stop the local server with Ctrl+C.
 
+## Presentation guide
+[`PRESENTATION_SCRIPT.md`](./PRESENTATION_SCRIPT.md) provides a speaker-ready walkthrough of the topology, controller, QoS queues, measured results, website demo, numerical calculations, glossary, and common questions.
+
 ## Optional experiments
 ```bash
 # only the statistics classifier can recognise these (ports 40001/40002)
