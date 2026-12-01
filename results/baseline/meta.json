@@ -1,0 +1,10 @@
+{
+  "label": "baseline",
+  "t0": 1796108736.9871054,
+  "bulk_t0": 1796108751.987374,
+  "hidden_ports": false,
+  "duration": 60,
+  "bulk_start": 15,
+  "bulk_end": 45,
+  "bottleneck_bps": 10000000
+}
